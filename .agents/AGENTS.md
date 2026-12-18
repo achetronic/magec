@@ -252,7 +252,7 @@ log:
 - **MCP headers/TLS**: `MCPServer` struct has `Headers map[string]string` and `Insecure bool`. `httpClientForMCP()` creates transport with optional `InsecureSkipVerify`
 - **Skills as on-disk packages (decision #29)**: each skill lives at `data/skills/{slug}/SKILL.md` with optional `references/`, `assets/`, `scripts/` sub-trees. The store keeps only `{id, slug}`; everything else is read live from disk on every admin GET. Per-agent toolset built via ADK's `tool/skilltoolset` over an `agent/tools/skills.AgentFS` wrapper that whitelists the slugs linked to the agent. Pre-#29 stores are NOT auto-migrated: `store.detectBrokenSkills` flags entries with legacy fields, logs one WARN per skill on startup, and the Skill accessors filter them out of every read path. The operator removes the legacy entry by hand and re-uploads the package via the admin UI. Non-canonical frontmatter keys (`version:`, `author:`) are tolerated at runtime via `agent/tools/skills.TolerantSource`.
 - **Encryption key**: `server.encryptionKey` in config.yaml. Independent from `adminPassword`. Used to encrypt secrets at rest (AES-256-GCM, PBKDF2-derived)
-- **ContextGuard plugin**: Externalized to `adk-utils-go/plugin/contextguard` (v0.16.0). Builder API: `contextguard.New(registry)` + `guard.Add(agentID, llm, opts...)` + `guard.PluginConfig()`. Two strategies: `threshold` (token-based, auto-detect via CrushRegistry or manual `WithMaxTokens`) and `sliding_window` (turn-count via `WithSlidingWindow`). Each agent summarizes with its own LLM. Summary persisted in session state with `{agentName}` suffix keys. `CrushRegistry` fetches model metadata from Crush's provider.json with 6h background refresh
+- **ContextGuard plugin**: Externalized to `adk-utils-go/plugin/contextguard` (v1.5.0). Builder API: `contextguard.New(registry)` + `guard.Add(agentID, llm, opts...)` + `guard.PluginConfig()`. Two strategies: `threshold` (token-based, auto-detect via CrushRegistry or manual `WithMaxTokens`) and `sliding_window` (turn-count via `WithSlidingWindow`). Each agent summarizes with its own LLM. Summary persisted in session state with `{agentName}` suffix keys. `CrushRegistry` fetches model metadata from Crush's provider.json with 6h background refresh
 - **A2A protocol**: Agents/flows with `A2A.Enabled` get JSON-RPC endpoints via `a2a-go` + ADK `adka2a`. Agent cards auto-generated with capabilities and skills. SSE streaming for responses
 - **Dual-perspective conversation recording**: Middleware chains recorder twice: "admin" perspective (all events, before FlowResponseFilter) and "user" perspective (filtered, after). Each conversation has a `ParentID` linking the pair
 - **Store dual-copy pattern**: Store maintains `rawData` (unexpanded, with `${VAR}` refs) and `data` (env-expanded). API responses use raw data, runtime uses expanded. Secret values injected as env vars before expansion
@@ -263,7 +263,7 @@ log:
 - **Voice provider registry**: TTS/STT proxies dispatch to per-backend-type providers via `voice.Get(backend.Type)`. Same pattern as clients/memory — `init()` + blank imports. OpenAI provider handles `/v1/audio/speech` and `/v1/audio/transcriptions`. Gemini provider translates to `generateContent` with `speechConfig`/`inlineData`. `TTSRef.Config` and `BackendRef.Config` use typed structs (`TTSConfig`, `STTConfig`) with per-provider namespaces matching the `ClientConfig` pattern (e.g. `config.openai.speed`, `config.gemini.languageCode`). `GET /voice/types` returns JSON Schemas per provider. Store migration moves legacy `tts.speed` → `tts.config.openai.speed` and flat config fields → `tts.config.gemini.*`
 - **Input artifact offloading**: User-uploaded files are persisted through the ADK `artifact.Service` and replaced in the prompt with a `MAGEC_ATTACHED_ARTIFACTS` block telling the model to call `load_artifact` on demand. Reuses the universal artifact toolset (decision #17). The service is injected per-client through `SetArtifactService` and sourced from `agentRouterHandler.ArtifactService()` so it tracks store rebuilds. Helpers in `server/clients/msgutil/attachments.go`: `StoreAsArtifact`, `AttachedArtifactsBlock` — each client runs its own short loop over platform-specific attachment types.
 - **Artifact toolset**: universal via `base_toolset.go` (decision #17). Exposes `save_artifact`, `load_artifact`, `list_artifacts`, `export_artifact` and `get_artifact_url`. `load_artifact` injects the artifact as a native multimodal `*genai.Part` via `ProcessRequest` rather than serialising base64 (decision #25). `export_artifact` writes raw bytes to disk under `Store.ResolveTemporaryDir()` and returns the absolute path so non-artifact-aware tools running in the same container can pick the file up (decision #26). `get_artifact_url` mints a short-lived HMAC-signed URL under `/api/v1/ephemeral/artifacts/{token}` so consumers in other processes/containers can fetch the artifact's raw bytes over HTTP without sharing volumes (decision #27); the tool stays unregistered when `server.encryptionKey` is unset. `Store.ResolveTemporaryDir()` is the single fallback point for `Settings.TemporaryDir` → `os.TempDir()`; nobody else may compute that fallback.
-- **Flow state and routing**: agents inside a flow get `set_state(key, value)` and `get_state(key)` tools backed by `session.state` under the `flow:` prefix, visible to every node in the same flow during the conversation. A `router` node holds ordered CEL rules over the flow state (plus an `iterations` counter per router) and emits a route label; its outgoing edges carry `StringRoute` labels that match it, with a default route when none fire. Loops are back edges gated by a router; a hard `maxLoopIterations` guard fails a runaway router. CEL is `github.com/google/cel-go` (compiled in `flowexit`); runtime errors on a router guard are treated as `false` and logged. `expression` nodes evaluate a CEL value over `input`+`state`; `template` nodes render `{{ input }}`/`{{ state.key }}` placeholders; both can write their result into flow state via `outputKey`
+- **Flow state and routing**: agents inside a flow get `set_state(key, value)` and `get_state(key)` tools backed by `session.state` under the `flow:` prefix, visible to every node in the same flow during the conversation. A `router` node holds ordered CEL rules over the flow state (plus an `iterations` counter per router) and emits a route label; its outgoing edges carry `StringRoute` labels that match it, with a default route when none fire. Loops are back edges gated by a router; a hard `maxLoopIterations` guard fails a runaway router. CEL is `cel.dev/cel-go` (compiled in `flowexit`); runtime errors on a router guard are treated as `false` and logged. `expression` nodes evaluate a CEL value over `input`+`state`; `template` nodes render `{{ input }}`/`{{ state.key }}` placeholders; both can write their result into flow state via `outputKey`
 
 ### Design Philosophy
 
@@ -337,27 +337,28 @@ GPU section commented out by default. Users who want cloud providers create diff
 
 **Go backend:**
 
-- `google.golang.org/adk/v2`: Agent Development Kit (v2.0.0)
-- `github.com/1set/starlet`: Starlark runtime for code nodes
-- `google.golang.org/genai` — Google GenAI SDK (v1.40.0)
-- `github.com/achetronic/adk-utils-go` — ADK utilities (v0.22.0): providers, Redis session service, memory tools, ContextGuard plugin, Langfuse plugin, artifact filesystem service
-- `modernc.org/sqlite` — pure Go SQLite driver for the run audit store (no CGO)
-- `github.com/a2aproject/a2a-go` — A2A protocol library (v0.3.10)
-- `github.com/modelcontextprotocol/go-sdk` — MCP client (v1.4.1)
+- `google.golang.org/adk/v2`: Agent Development Kit (v2.11.0)
+- `cel.dev/cel-go` — CEL compiler and runtime (v0.33.5)
+- `github.com/1set/starlet`: Starlark runtime for code nodes (v0.2.5)
+- `google.golang.org/genai` — Google GenAI SDK (v1.84.0)
+- `github.com/achetronic/adk-utils-go` — ADK utilities (v1.5.0): providers, Redis session service, memory tools, ContextGuard plugin, Langfuse plugin, artifact filesystem service
+- `modernc.org/sqlite` — pure Go SQLite driver for the run audit store (v1.64.0, no CGO)
+- `github.com/a2aproject/a2a-go` — A2A protocol library (v0.3.15)
+- `github.com/modelcontextprotocol/go-sdk` — MCP client (v1.9.1)
 - `github.com/gorilla/mux` — HTTP router (v1.8.1)
-- `github.com/gorilla/websocket` — WebSocket for voice handler (v1.5.3)
-- `github.com/mymmrac/telego` — Telegram bot API (v1.5.1)
-- `github.com/yuin/goldmark` — CommonMark/GFM Markdown parser, renders agent replies to Telegram HTML (v1.8.6)
+- `github.com/gorilla/websocket` — WebSocket for voice handler (v1.5.4-0.20240701034025-d67f41855da4)
+- `github.com/mymmrac/telego` — Telegram bot API (v1.14.0)
+- `github.com/yuin/goldmark` — CommonMark/GFM Markdown parser, renders agent replies to Telegram HTML (v1.8.8)
 - `github.com/bwmarrin/discordgo` — Discord bot API + Gateway WebSocket (v0.29.0)
-- `github.com/slack-go/slack` — Slack API + Socket Mode (v0.17.3)
-- `github.com/yalue/onnxruntime_go` — ONNX runtime for voice models (v1.25.0)
-- `golang.org/x/crypto` — PBKDF2 for secret encryption (v0.46.0)
+- `github.com/slack-go/slack` — Slack API + Socket Mode (v0.36.0)
+- `github.com/yalue/onnxruntime_go` — ONNX runtime for voice models (v1.38.0)
+- `golang.org/x/crypto` — PBKDF2 for secret encryption (v0.62.0)
 - `github.com/felixge/httpsnoop` — Middleware metrics
 - `gopkg.in/yaml.v3` — YAML config parsing
 
 **Frontends:**
 
-- Vue 3, Vite 7.3, Tailwind CSS 4.1, Pinia 3
+- Vue 3, Vite 8.4, Tailwind CSS 4.3, Pinia 4
 - marked (admin-ui markdown rendering in conversations)
 
 ## Gotchas
@@ -377,7 +378,7 @@ GPU section commented out by default. Users who want cloud providers create diff
 13. **Git branch is `master`**, not `main`. All raw GitHub URLs use `master`.
 14. **Node IDs starting with `__` are reserved**: graph validation rejects them; the builder uses the prefix for internal nodes (`__meta__`).
 15. **CGO surface is onnxruntime only**: the run store uses the pure Go SQLite driver on purpose; do not introduce CGO-backed dependencies.
-16. **Go 1.25+, Node 22+, Hugo v0.155+**.
+16. **Go 1.26.12+, Node 22+, Hugo v0.155+**.
 17. **A2A agent card endpoints bypass client auth**: `.well-known/agent-card.json` paths are exempted from `ClientAuth` middleware so external agents can discover cards.
 18. **Ephemeral artifact URLs bypass client auth**: `/api/v1/ephemeral/*` paths are exempted from `ClientAuth` because the HMAC-SHA256 signed token in the URL is the credential. Tokens are minted by the `get_artifact_url` tool and verified server-side with `server.encryptionKey`. See decision #27.
 19. **ContextGuard `safeSplitIndex`**: When splitting conversation history for summarization, the split point is adjusted to avoid orphaning Anthropic `tool_result` blocks.

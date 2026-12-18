@@ -779,7 +779,7 @@ func (c *Client) sendVoiceResponse(channelID, text, threadTS, agentID string) {
 		return
 	}
 
-	params := slackapi.UploadFileV2Parameters{
+	params := slackapi.UploadFileParameters{
 		Channel:  channelID,
 		Filename: "voice.ogg",
 		FileSize: len(audioData),
@@ -791,7 +791,7 @@ func (c *Client) sendVoiceResponse(channelID, text, threadTS, agentID string) {
 		params.ThreadTimestamp = threadTS
 	}
 
-	if _, err = c.api.UploadFileV2(params); err != nil {
+	if _, err = c.api.UploadFile(params); err != nil {
 		c.logger.Error("Failed to upload voice file", "channel", channelID, "error", err)
 		c.postMessage(channelID, text, threadTS)
 	}
@@ -1214,7 +1214,7 @@ func (c *Client) sendNewArtifacts(channelID, threadTS, agentID, userID, sessionI
 			c.logger.Error("Failed to download artifact", "name", name, "error", err)
 			continue
 		}
-		params := slackapi.UploadFileV2Parameters{
+		params := slackapi.UploadFileParameters{
 			Channel:  channelID,
 			Filename: name,
 			FileSize: len(data),
@@ -1224,7 +1224,7 @@ func (c *Client) sendNewArtifacts(channelID, threadTS, agentID, userID, sessionI
 		if threadTS != "" {
 			params.ThreadTimestamp = threadTS
 		}
-		if _, err = c.api.UploadFileV2(params); err != nil {
+		if _, err = c.api.UploadFile(params); err != nil {
 			c.logger.Error("Failed to upload artifact", "name", name, "error", err)
 		}
 	}

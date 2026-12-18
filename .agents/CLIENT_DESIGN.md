@@ -477,7 +477,7 @@ When `artifacts == nil` (no agents configured yet, or intentionally unset), the 
 
 **Telegram**: `Photo` (highest-resolution), `Document`, `Video`, `Audio` (non-voice), `Animation`, `VideoNote`, `Sticker`. All resolve via `bot.GetFile(FileID)` + HTTP GET. `Caption` becomes the text part. Voice messages keep their own STT path (`handleVoice`).
 
-**Slack (DMs)**: every non-audio entry in `ev.Message.Files`. Downloaded via `URLPrivateDownload` (fallback: `URLPrivate`) with Bearer auth. `AppMentionEvent` does not surface files in slack-go v0.17.3; channel-mention files remain a pending item in `TODO.md`.
+**Slack (DMs)**: every non-audio entry in `ev.Message.Files`. Downloaded via `URLPrivateDownload` (fallback: `URLPrivate`) with Bearer auth. `AppMentionEvent` exposes `Files` in slack-go v0.36.0, but `handleAppMention` does not collect them; channel-mention files remain a pending item in `TODO.md`.
 
 **Discord**: every non-audio `m.Attachments[i]`. Downloaded via `att.URL`. Voice messages flow through `handleVoice`. `m.Content` with stripped mention becomes the text part.
 
@@ -549,7 +549,7 @@ When an LLM uses `save_artifact` during a `/run` call, clients automatically del
 | ------------ | ----------------------------------------------------- | -------------------------------------------------- |
 | **Telegram** | `ctx.Bot().SendDocument()` with `tu.FileFromReader()` | Artifact name used as filename                     |
 | **Discord**  | `s.ChannelMessageSendComplex()` with `discordgo.File` | Artifact name used as filename                     |
-| **Slack**    | `c.api.UploadFileV2()`                                | Artifact name as filename + title, respects thread |
+| **Slack**    | `c.api.UploadFile()`                                  | Artifact name as filename + title, respects thread |
 | **Voice UI** | Not yet implemented                                   | Would need download button in UI                   |
 
 ### Artifact REST response format
