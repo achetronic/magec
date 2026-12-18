@@ -171,7 +171,7 @@ transform and code nodes writes into the same namespace.
 
 ## CEL (`server/agent/flowexit`)
 
-Two environments, both from `github.com/google/cel-go`:
+Two environments, both from `cel.dev/cel-go`:
 
 - Router guards: variables `input` (dyn), `state` (map) and `iterations`
   (int); must return `bool`. Compiled by `Compile`, evaluated by `Evaluate` (a

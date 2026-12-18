@@ -90,13 +90,11 @@ for its own branch:
 
 ### Multimodal File Support — AppMention in Slack (channel files)
 
-**Status**: DMs done in this branch. Channel mentions pending.
+**Status**: DMs done. Channel mentions pending.
 
-The Slack `extractInlineDataFromFiles` helper only runs in the DM path (`handleMessage`) because `AppMentionEvent` does not expose a `Files` field in `slack-go v0.17.3`. When a user shares a file in a channel and mentions the bot, we don't yet extract it.
+`slack-go v0.36.0` exposes `Files` on `AppMentionEvent`. `handleAppMention` still returns on empty text and passes no files to `processMessage`; `collectNonAudioFiles` only accepts `MessageEvent`.
 
-**Approach options**:
-- Upgrade to a Slack events library version that surfaces files on `AppMentionEvent`, or fetch the parent message via `conversations.history` with the `ts` from the mention.
-- Alternatively, subscribe to `file_shared` events and correlate with the mention.
+**Approach**: accept files in `handleAppMention`, including file-only mentions, and share the DM download and artifact path.
 
 **Files**: `server/clients/slack/bot.go`.
 

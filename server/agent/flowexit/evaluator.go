@@ -8,7 +8,7 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/google/cel-go/cel"
+	"cel.dev/cel-go/cel"
 	"google.golang.org/adk/v2/session"
 
 	toolsflowstate "github.com/achetronic/magec/server/agent/tools/flowstate"

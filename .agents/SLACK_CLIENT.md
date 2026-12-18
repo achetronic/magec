@@ -116,7 +116,7 @@ Redacts `xoxb-` and `xapp-` tokens from error messages before showing to users.
 **Outgoing (TTS → file upload):**
 
 1. POST to `/api/v1/voice/{agentId}/speech` with `{"input": text, "response_format": "opus"}`
-2. Upload audio as `voice.ogg` via `UploadFileV2` to the channel
+2. Upload audio as `voice.ogg` via `UploadFile` to the channel
 3. Falls back to text if TTS fails
 
 ### Response modes
@@ -178,7 +178,7 @@ Same pattern as Telegram:
 
 ## Dependencies
 
-- `github.com/slack-go/slack` v0.17.3 — Slack API + Socket Mode client
+- `github.com/slack-go/slack` v0.36.0 — Slack API + Socket Mode client
 - `ffmpeg` — required at runtime for WebM → WAV audio conversion (same as Telegram's OGG → WAV)
 
 ## Differences from Telegram
