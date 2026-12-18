@@ -240,6 +240,7 @@ log:
 - **Store-based resources**: All entities managed via admin API, persisted to `data/store.json`
 - **On first run**: Store starts empty. Configure via Admin UI at `:8081`
 - **Multi-agent ADK**: `agent.New()` accepts agents + flows, `NewMultiLoader` routes by `appName`
+- **Provider dialects**: `dialectFor` selects the completions dialect from the backend hostname: OpenRouter, DeepSeek, Mistral and Reflection. Unknown hosts stay OpenAI-pure. `TestDialectForHostMapping` covers the mapping
 - **Immutable UUID v4 IDs**: All entities use `google/uuid`. Cross-references store IDs, not names
 - **Client type registry**: JSON Schema based. Each provider declares `ConfigSchema()`. Validation via `ValidateConfig()` with recursive `oneOf`/`required`/`properties`
 - **Memory provider registry**: Same pattern as clients — `init()` + blank imports in `main.go`

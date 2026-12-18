@@ -15,6 +15,7 @@ func TestDialectForHostMapping(t *testing.T) {
 	}{
 		{name: "reflection", baseURL: "https://api.reflection.ai/openai/v1", wantName: "reflection"},
 		{name: "deepseek", baseURL: "https://api.deepseek.com/v1", wantName: "deepseek"},
+		{name: "mistral", baseURL: "https://api.mistral.ai/v1", wantName: "mistral"},
 		{name: "openrouter", baseURL: "https://openrouter.ai/api/v1", wantName: "openrouter"},
 		{name: "openai native", baseURL: "https://api.openai.com/v1", wantName: ""},
 		{name: "ollama", baseURL: "http://ollama.ollama.svc:11434/v1", wantName: ""},
