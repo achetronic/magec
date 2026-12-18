@@ -26,6 +26,8 @@ When you connect an MCP server to an agent, the agent gains the ability to use a
 
 For a complete external-service setup, see [Parallel Search MCP](/docs/parallel-search/) under External Integrations.
 
+For web search and page reading through Firecrawl, see [Firecrawl MCP](/docs/firecrawl/) under External Integrations.
+
 ## Adding an MCP server
 
 In the Admin UI, go to **MCP Servers** and click **New**. You'll configure the connection depending on how the MCP server runs.
