@@ -24,7 +24,7 @@ When you connect an MCP server to an agent, the agent gains the ability to use a
 {{< screenshot src="img/screenshots/admin-mcp.png" alt="MCP Servers" >}}
 </div>
 
-For a complete external-service setup, see [Parallel Search MCP](/docs/parallel-search/) under External Integrations.
+For complete external-service setups, see [Parallel Search MCP](/docs/parallel-search/) and [Health Vietnam MCP](/docs/health-vietnam/) under External Integrations.
 
 ## Adding an MCP server
 
