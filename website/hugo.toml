@@ -240,6 +240,11 @@ theme = 'magec'
     parent = 'external-integrations'
     url = '/docs/parallel-search/'
     weight = 1
+  [[menu.docs]]
+    name = 'Health Vietnam MCP'
+    parent = 'external-integrations'
+    url = '/docs/health-vietnam/'
+    weight = 2
 
 [outputs]
   home = ['HTML']
