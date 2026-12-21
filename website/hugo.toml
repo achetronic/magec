@@ -240,6 +240,11 @@ theme = 'magec'
     parent = 'external-integrations'
     url = '/docs/parallel-search/'
     weight = 1
+  [[menu.docs]]
+    name = 'Firecrawl MCP'
+    parent = 'external-integrations'
+    url = '/docs/firecrawl/'
+    weight = 2
 
 [outputs]
   home = ['HTML']
